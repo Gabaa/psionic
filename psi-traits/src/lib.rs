@@ -1,11 +1,21 @@
 pub trait PrivateSetIntersection {
-    type Input;
-    type PrivateInput;
+    type InputValues;
+    type Secret;
+    type HiddenInputValues;
+    type SharedPrivateSet;
     type Error;
 
-    fn convert_input(input: &Self::Input) -> Result<Self::PrivateInput, Self::Error>;
+    fn convert_input(
+        input: &Self::InputValues,
+    ) -> Result<(Self::HiddenInputValues, Self::Secret), Self::Error>;
+
+    fn compute_shared_private_set(
+        secret: &Self::Secret,
+        other_set: &Self::HiddenInputValues,
+    ) -> Result<Self::SharedPrivateSet, Self::Error>;
+
     fn intersection(
-        a_set: &Self::PrivateInput,
-        b_set: &Self::PrivateInput,
+        local_set: &Self::SharedPrivateSet,
+        other_set: &Self::SharedPrivateSet,
     ) -> Result<Vec<usize>, Self::Error>;
 }
