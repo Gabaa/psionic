@@ -4,8 +4,9 @@
 //! use psi_core::traits::PrivateSetIntersection;
 //! use psi_core::dh::DiffieHellmanPrivateSetIntersection;
 //!
+//! let secret = DiffieHellmanPrivateSetIntersection::generate_secret().unwrap();
 //! let private_set = vec![b"Hello".to_vec(), b"World".to_vec()];
-//! let (hidden, secret) = DiffieHellmanPrivateSetIntersection::convert_input(&private_set).unwrap();
+//! let hidden = DiffieHellmanPrivateSetIntersection::convert_input(&private_set, &secret).unwrap();
 //! ```
 
 use p256::{
@@ -25,6 +26,10 @@ impl PrivateSetIntersection for DiffieHellmanPrivateSetIntersection {
     type SharedPrivateSet = Vec<SharedSecret>;
     type Error = DhPsiError;
 
+    fn generate_secret() -> Result<Self::Secret, Self::Error> {
+        Ok(NonZeroScalar::random(&mut OsRng))
+    }
+
     /// Input: X = (x1, x2, x3, ...).
     /// Procedure:
     /// 1. Hash each input value and convert to group elements: A = (H(x1), H(x2), H(x3), ...).
@@ -32,10 +37,10 @@ impl PrivateSetIntersection for DiffieHellmanPrivateSetIntersection {
     /// 3. Compute B = (r * A1, r * A2, r * A3, ...).
     fn convert_input(
         input: &Self::InputValues,
-    ) -> Result<(Self::HiddenInputValues, Self::Secret), Self::Error> {
-        let secret = NonZeroScalar::random(&mut OsRng);
+        secret: &Self::Secret,
+    ) -> Result<Self::HiddenInputValues, Self::Error> {
         let generator = ProjectivePoint::GENERATOR;
-        let private_base_value = generator * *secret;
+        let private_base_value = generator * **secret;
 
         let private_set: Vec<AffinePoint> = input
             .iter()
@@ -49,7 +54,7 @@ impl PrivateSetIntersection for DiffieHellmanPrivateSetIntersection {
             })
             .collect();
 
-        Ok((private_set, secret))
+        Ok(private_set)
     }
 
     fn compute_shared_private_set(
@@ -94,12 +99,15 @@ mod tests {
         let bob_input = vec![b"B".to_vec(), b"C".to_vec(), b"D".to_vec()];
 
         // Alice
-        let (alice_private_set, alice_secret) =
-            DiffieHellmanPrivateSetIntersection::convert_input(&alice_input).unwrap();
+        let alice_secret = DiffieHellmanPrivateSetIntersection::generate_secret().unwrap();
+        let alice_private_set =
+            DiffieHellmanPrivateSetIntersection::convert_input(&alice_input, &alice_secret)
+                .unwrap();
 
         // Bob
-        let (bob_private_set, bob_secret) =
-            DiffieHellmanPrivateSetIntersection::convert_input(&bob_input).unwrap();
+        let bob_secret = DiffieHellmanPrivateSetIntersection::generate_secret().unwrap();
+        let bob_private_set =
+            DiffieHellmanPrivateSetIntersection::convert_input(&bob_input, &bob_secret).unwrap();
 
         // Alice computes her version of Bob's private set.
         let alice_shared_bob_private_set =

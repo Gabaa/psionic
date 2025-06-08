@@ -5,9 +5,12 @@ pub trait PrivateSetIntersection {
     type SharedPrivateSet;
     type Error;
 
+    fn generate_secret() -> Result<Self::Secret, Self::Error>;
+
     fn convert_input(
         input: &Self::InputValues,
-    ) -> Result<(Self::HiddenInputValues, Self::Secret), Self::Error>;
+        secret: &Self::Secret,
+    ) -> Result<Self::HiddenInputValues, Self::Error>;
 
     fn compute_shared_private_set(
         secret: &Self::Secret,
