@@ -6,18 +6,70 @@
   <style>
     body {
       font-family: Georgia, 'Times New Roman', Times, serif;
+      max-width: 48em;
+      margin: auto;
     }
   </style>
 </head>
 
 <body>
   <script type="module">
-    import init, { greet } from './pkg/psionic_wasm.js';
+    import init, { generate_secret, hash_and_encrypt, reencrypt, find_intersection } from './pkg/psionic_wasm.js';
 
     async function run() {
       await init();
 
-      greet();
+      const secretButton = document.getElementById("secret-button");
+      const secretField = document.getElementById("secret-field");
+
+      secretButton.addEventListener("click", () => {
+        secretField.value = generate_secret();
+      });
+
+      const privateSetField = document.getElementById("private-set");
+      const hashAndEncryptButton = document.getElementById("hash-and-encrypt-button");
+      const hashedAndEncryptedPrivateSetField = document.getElementById("hashed-and-encrypted-private-set");
+
+      hashAndEncryptButton.addEventListener("click", () => {
+        const secret = secretField.value;
+        const privateSet = privateSetField.value.split("\n");
+        const hashedAndEncryptedPrivateSet = hash_and_encrypt(secret, privateSet);
+        hashedAndEncryptedPrivateSetField.value = hashedAndEncryptedPrivateSet.join("\n");
+      });
+
+      const friendHashedAndEncryptedData = document.getElementById("friend-hashed-and-encrypted-private-set");
+      const encryptFriendDataButton = document.getElementById("encrypt-friend-data-button");
+      const friendSharedPrivateDataField = document.getElementById("friend-shared-private-set");
+
+      encryptFriendDataButton.addEventListener("click", () => {
+        const secret = secretField.value;
+        const friendHashedAndEncryptedSet = friendHashedAndEncryptedData.value.split("\n");
+        const friendSharedSet = reencrypt(secret, friendHashedAndEncryptedSet);
+        friendSharedPrivateDataField.value = friendSharedSet.join("\n");
+      });
+
+      const sharedPrivateDataField = document.getElementById("your-shared-private-set");
+      const findIntersectionButton = document.getElementById("find-intersection-button");
+      const intersectionField = document.getElementById("intersection");
+
+      findIntersectionButton.addEventListener("click", () => {
+        const mySharedPrivateData = sharedPrivateDataField.value.split("\n");
+        const friendSharedPrivateData = friendSharedPrivateDataField.value.split("\n");
+        const privateSet = privateSetField.value.split("\n");
+        const intersection = find_intersection(mySharedPrivateData, friendSharedPrivateData, privateSet);
+        intersectionField.value = intersection.join("\n");
+      });
+
+      const resetButton = document.getElementById("reset");
+      resetButton.addEventListener("click", () => {
+        secretField.value = "";
+        privateSetField.value = "";
+        hashedAndEncryptedPrivateSetField.value = "";
+        friendHashedAndEncryptedData.value = "";
+        friendSharedPrivateDataField.value = "";
+        sharedPrivateDataField.value = "";
+        intersectionField.value = "";
+      });
     }
 
     run();
@@ -25,17 +77,141 @@
 
   <header>
     <h1><em>psionic</em></h1>
-    <aside>A web tool for <em>two-party private set intersection</em>.</aside>
+    <aside>A web tool for <em>two-party private set intersection</em> (PSI).</aside>
+
+    <p>
+    <details>
+      <summary>How does <em>psionic</em> work?</summary>
+      <p><em>With the power of ✨cryptography✨.</em></p>
+      <p>
+        But for real, this is a technique <em>very</em> related to ElGamal encryption and Diffie-Hellman key exchange.
+        It is based on cyclic groups, which are really interesting and totally out of scope for this explanation.
+        Just know that you can treat them somewhat like numbers in that you can add the elements in the group together.
+      </p>
+      <p>
+        We start out with a special almost-number thing, <em>G</em>, which we call a <em>generator</em>.
+        We then pick a secret, random number, which we will call <em>x</em>.
+        Then, using a hash function, you turn all of the items in your set into numbers (<em>v<sub>1</sub></em>,
+        <em>v<sub>2</sub></em>, and so on).
+        Then, we send the following values to our friend: for each <em>i</em>, send <em>x &sdot; v<sub>i</sub> &sdot;
+          G</em>.
+      </p>
+      <p>
+        <em><strong>
+            Okay, I'll finish this description later! For now, just know that this works and is safe until the day
+            quantum
+            computers show up.
+          </strong></em>
+      </p>
+    </details>
+    </p>
   </header>
 
   <section>
-    <h2>How to use <em>psionic</em></h2>
+    <hr>
 
-    <details>
-      <summary>But how does it work?</summary>
-      <p><em>With the power of ✨cryptography✨.</em></p>
-    </details>
+    <h2>Tool</h2>
+
+    <p>
+      Time to reset?
+      <br>
+      <button id="reset">Reset</button>
+    </p>
+
+    <p>
+      Generate a secret. Do not share this value with anyone!
+      <br>
+      <button id="secret-button">Generate secret</button>
+    </p>
+
+    <input type="text" id="secret-field" name="secret-field" size="48" value="" readonly>
+    <br>
+    <label for="secret-field"><em>Your secret</em></label>
+
+    <p>
+      Enter the private information here.
+      Each item in the set should be on a new line.
+      This page does not transmit or record anything that is entered; your data never leaves your browser.
+    </p>
+
+    <textarea id="private-set" rows="10" cols="80"></textarea>
+    <br>
+    <label for="private-set"><em>Your private set</em></label>
+
+    <p>
+      Then, hash the value and encrypt it!
+      <br>
+      <button id="hash-and-encrypt-button">Hash and encrypt</button>
+    </p>
+
+    <textarea id="hashed-and-encrypted-private-set" rows="10" cols="80" readonly></textarea>
+    <br>
+    <label for="hashed-and-encrypted-private-set"><em>Your private set, hashed and encrypted</em></label>
+
+    <p>
+      Now, it's time to send the hashed and encrypted data to your friend using your favorite, end-to-end encrypted
+      messaging service.
+      Your friend should, in turn, follow the same steps you did and send their hashed and encrypted data to you.
+      Start by pasting the data they sent in the field below.
+    </p>
+
+    <textarea id="friend-hashed-and-encrypted-private-set" rows="10" cols="80"></textarea>
+    <br>
+    <label for="friend-hashed-and-encrypted-private-set">
+      <em>Your friend's private set, hashed and encrypted</em>
+    </label>
+
+    <p>
+      Now, it's time to encrypt their data using your secret.
+      Don't worry, they still won't be able to tell what your secret is!
+      <br>
+      <button id="encrypt-friend-data-button">Encrypt your friend's data</button>
+    </p>
+
+    <textarea id="friend-shared-private-set" rows="10" cols="80" readonly></textarea>
+    <br>
+    <label for="friend-shared-private-set">
+      <em>Your friend's data, once hashed and twice encrypted</em>
+    </label>
+
+    <p>
+      Time to contact your friend again.
+      They will need to see their data in the doubly-encrypted format in order to gain any kind of information from this
+      protocol, and the same goes for you.
+      This is the part that requires trust, since you cannot guarantee that your friend will send the information you
+      need if you go first, and vice versa.
+      <br>
+      Once they have sent the information to you, go ahead and paste it below.
+    </p>
+
+    <textarea id="your-shared-private-set" rows="10" cols="80"></textarea>
+    <br>
+    <label for="your-shared-private-set">
+      <em>Your data, once hashed and twice encrypted (hopefully)</em>
+    </label>
+
+    <p>
+      Now, the only thing left is to find the intersection, i.e. the lines in the last two text boxes that are equal.
+      <br>
+      <button id="find-intersection-button">Find intersection</button>
+    </p>
+
+    <textarea id="intersection" rows="10" cols="80" readonly></textarea>
+    <br>
+    <label for="intersection">
+      <em>The intersection of your set and your friend's set</em>
+    </label>
   </section>
+
+  <footer>
+    <hr>
+
+    <p>
+      <small>
+        Made by <a href="https://codeberg.org/Gabaa">Gabaa</a>. I hope you liked it!
+      </small>
+    </p>
+  </footer>
 
 </body>
 

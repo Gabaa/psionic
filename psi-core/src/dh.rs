@@ -9,6 +9,8 @@
 //! let hidden = DiffieHellmanPrivateSetIntersection::convert_input(&private_set, &secret).unwrap();
 //! ```
 
+pub use p256;
+
 use p256::{
     AffinePoint, NonZeroScalar, ProjectivePoint, U256,
     ecdh::{SharedSecret, diffie_hellman},
