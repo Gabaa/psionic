@@ -1,4 +1,12 @@
 //! Private Set Intersection based on Diffie-Hellman key exchange.
+//!
+//! ```rust
+//! use psi_core::traits::PrivateSetIntersection;
+//! use psi_core::dh::DiffieHellmanPrivateSetIntersection;
+//!
+//! let private_set = vec![b"Hello".to_vec(), b"World".to_vec()];
+//! let (hidden, secret) = DiffieHellmanPrivateSetIntersection::convert_input(&private_set).unwrap();
+//! ```
 
 use p256::{
     AffinePoint, NonZeroScalar, ProjectivePoint, U256,
