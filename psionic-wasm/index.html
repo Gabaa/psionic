@@ -77,40 +77,69 @@
 
   <header>
     <h1><em>psionic</em></h1>
-    <aside>A web tool for <em>two-party private set intersection</em> (PSI).</aside>
+    <aside>A web tool for <em>private set intersection</em> (PSI) with your friends.</aside>
+  </header>
 
+  <section>
     <p>
+      <a href="https://en.wikipedia.org/wiki/Private_set_intersection">Private set intersection</a> protocols are about
+      finding the common elements in two private sets.
+      The easiest way to do this is, of course, to just share the sets, but that's not very private, is it?
+      Also, that would prevent us from doing fun cryptography!
+    </p>
+
     <details>
       <summary>How does <em>psionic</em> work?</summary>
       <p><em>With the power of ✨cryptography✨.</em></p>
       <p>
-        But for real, this is a technique <em>very</em> related to ElGamal encryption and Diffie-Hellman key exchange.
+        But for real, this is a technique <em>very</em> related to
+        <a href="https://en.wikipedia.org/wiki/ElGamal_encryption">ElGamal encryption</a> and
+        <a href="https://en.wikipedia.org/wiki/Diffie%E2%80%93Hellman_key_exchange">Diffie-Hellman key exchange</a>.
         It is based on cyclic groups, which are really interesting and totally out of scope for this explanation.
-        Just know that you can treat them somewhat like numbers in that you can add the elements in the group together.
+        Just know that you can sorta kinda treat the group elements like numbers, but only for multiplication.
+        This means that we can multiply elements together (or multiply an element by itself, giving us a bit of
+        exponentiation too).
       </p>
       <p>
-        We start out with a special almost-number thing, <em>G</em>, which we call a <em>generator</em>.
+        We start out with a <em>generator</em>, which is a special kind of group element.
+        Let's call it <em>g</em>.
         We then pick a secret, random number, which we will call <em>x</em>.
-        Then, using a hash function, you turn all of the items in your set into numbers (<em>v<sub>1</sub></em>,
-        <em>v<sub>2</sub></em>, and so on).
-        Then, we send the following values to our friend: for each <em>i</em>, send <em>x &sdot; v<sub>i</sub> &sdot;
-          G</em>.
+        Then, <em>g<sup>x</sup></em> is a random element in the group that only you know.
+        We will be using it as an encryption key.
       </p>
       <p>
-        <em><strong>
-            Okay, I'll finish this description later! For now, just know that this works and is safe until the day
-            quantum
-            computers show up.
-          </strong></em>
+        Now, you have some items in your private set.
+        Let's hash each item into a string of 256 bytes, and then pretend that those bytes represent a number.
+        That number, let's call it <em>v</em>, can be encrypted simply by computing <em>g<sup>xv</sup></em>.
+      </p>
+      <p>
+        Now, that we have encrypted all of the values, we can send them to your friend.
+        Since they are also following this guide, they also have a secret number.
+        Let's call it <em>y</em>.
+        Now, they will encrypt the thing you sent with their secret number, giving us the value <em>g<sup>xyv</sup></em>
+        for each item <em>v</em>.
+      </p>
+      <p>
+        Now, we also have to run the protocol in reverse, where they are the ones encrypting, and you encrypt their
+        things with your secret.
+        This means that at the end, you will both have your stuff that looks like <em>g<sup>xyv</sup></em>, and their
+        stuff which looks like <em>g<sup>xyw</sup></em>. (Notice the <em>w</em> instead of your <em>v</em>.)
+        Then we can clearly see that if <em>v = w</em>, the values are going to be the same, and then you both will know
+        that <em>v</em> is present in both of your sets. <strong><em>Ta-da!</em></strong>
+      </p>
+      <p>
+        For the really nerdy: the cyclic group in question is
+        <a href="https://neuromancer.sk/std/secg/secp256r1">secp256r1</a>, so it would technically be more correct to
+        use additive notation, but honestly&mdash;I prefer the multiplicative notation.
+        Sue me.
       </p>
     </details>
-    </p>
-  </header>
+  </section>
 
   <section>
     <hr>
 
-    <h2>Tool</h2>
+    <h2>The application!</h2>
 
     <p>
       Time to reset?
@@ -119,7 +148,7 @@
     </p>
 
     <p>
-      Generate a secret. Do not share this value with anyone!
+      Let's generate a secret. Don't share this value with anyone!
       <br>
       <button id="secret-button">Generate secret</button>
     </p>
@@ -211,6 +240,24 @@
         Made by <a href="https://codeberg.org/Gabaa">Gabaa</a>. I hope you liked it!
       </small>
     </p>
+
+    <details>
+      <summary>A note on security</summary>
+      <p>
+        Be aware that while it would be incredibly hard for your friend to discover the contents of your private set,
+        they will be able to tell how many items are in your set.
+        Also, while this protocol is theoretically safe, it is entirely possible that there are issues with the way it
+        is implemented, so don't use this for actual, major, important secrets.
+      </p>
+      <p>
+        Finally, if your friend has a quantum computer, it's so over.
+        The security of this protocol is based on the
+        <a href="https://en.wikipedia.org/wiki/Decisional_Diffie%E2%80%93Hellman_assumption">Decisional Diffie-Hellman
+          assumption</a>, which is not quantum secure.
+      </p>
+    </details>
+
+    <hr>
   </footer>
 
 </body>
