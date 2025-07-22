@@ -16,7 +16,7 @@ use crate::error::PsionicError;
 pub fn generate_secret() -> Result<String, PsionicError> {
     let secret = DiffieHellmanPrivateSetIntersection::generate_secret()?;
     let secret_bytes = secret.to_bytes();
-    Ok(BASE64_URL_SAFE.encode(&secret_bytes))
+    Ok(BASE64_URL_SAFE.encode(secret_bytes))
 }
 
 #[wasm_bindgen]
@@ -115,7 +115,7 @@ mod error {
 
     impl From<PsionicError> for JsValue {
         fn from(value: PsionicError) -> Self {
-            JsValue::from_str(&format!("{:?}", value))
+            JsValue::from_str(&format!("{value:?}"))
         }
     }
 }
